@@ -4,6 +4,8 @@
 
 NVIDIA TAO models now train **natively**, inside the app's own Python runtime. Docker, the NVIDIA Container Toolkit and the TAO SDK are no longer needed. Seventeen TAO model families can be trained, evaluated and registered from **New Training**. AutoML now optimizes each model's own metric. Four TAO task models export to ONNX and run on the Canvas.
 
+> **Package replaced on 2026-12-07.** The first 0.7.12 package (SHA-256 `e2493bc8…`) did not install the `onnx` Python package in the private runtime, so TAO ONNX export failed with `No module named 'onnx'`. DeepStream export validates ONNX the same way and was most likely affected too. The package on this page fixes that. If you installed the first package, either reinstall with the package below (`sudo apt install --reinstall ./vision-inference-studio_0.7.12_amd64.deb`; the installer updates the private runtime, or the app offers the update when it starts), or add the package to the app's Python yourself: `$PY -m pip install onnx==1.17.0` (see [Set up native TAO](#set-up-native-tao-one-time) for how to find `$PY`). A Python environment you chose yourself that already has `onnx` was not affected.
+
 This release continues the Linux line (0.7.11). It is not a macOS build and doesn't include the macOS changes of [0.7.10](../0.7.10/README.md); macOS users stay on 0.7.10.
 
 > **How far the TAO features are tested.** Every family below has trained, been registered and, where NVIDIA provides an evaluation, been evaluated, from start to finish. These runs used small synthetic datasets. They prove that the pipeline runs end to end, not that the models learn well, and no family's accuracy has been measured on a real dataset. Treat TAO training in 0.7.12 as a preview, and judge results on your own validation data.
@@ -109,17 +111,17 @@ In **Export History → TAO TensorRT engines**, choose a validated TAO ONNX expo
   - that the disk allows running programs.
 
   If a check fails, setup stops with exit code 8 and nothing is installed. To put the runtime on another disk, set `VIS_RUNTIME_ROOT`.
-- **New Python packages:** scikit-learn 1.8.0, with joblib and threadpoolctl, for AutoML and ML-Recog. omegaconf 2.3.0 and antlr4-python3-runtime 4.9.3 are bundled with the package as checksum-pinned files and installed without downloading.
+- **New Python packages:** onnx 1.17.0, which validates TAO and DeepStream ONNX exports. scikit-learn 1.8.0, with joblib and threadpoolctl, for AutoML and ML-Recog. omegaconf 2.3.0 and antlr4-python3-runtime 4.9.3 are bundled with the package as checksum-pinned files and installed without downloading.
 
 ## Install or upgrade
 
 ```bash
 sha256sum vision-inference-studio_0.7.12_amd64.deb
-# e2493bc81da6f1c73713a28b65f97fbce9a2dd0c1873347171a86fc7fd629e31
+# 4ac8b6cecc024005553bb713c1f062aa1c0e5573dbc70b64aa1b3d57b62854a7
 sudo apt install ./vision-inference-studio_0.7.12_amd64.deb
 ```
 
-- **Python environment you chose yourself:** used as-is. If it lacks a new package, the app lists it. Install the missing packages in that environment, for example `pip install scikit-learn==1.8.0 omegaconf==2.3.0`.
+- **Python environment you chose yourself:** used as-is. If it lacks a new package, the app lists it. Install the missing packages in that environment, for example `pip install scikit-learn==1.8.0 omegaconf==2.3.0 onnx==1.17.0`.
 - **Private runtime:** checked and updated in place with the new packages. This needs about 2 GiB of free space and an internet connection.
 
 Your data and settings are kept. Native TAO is optional: if you don't run the setup script above, everything else works as in 0.7.11.
@@ -136,11 +138,11 @@ Same as [0.7.9](../0.7.9/README.md#requirements). For native TAO training, you a
 ## Tested
 
 - **Automated tests:** backend 539 passed, 9 skipped. Frontend type check and production build passed.
-- **This package, installed on an RTX 4050 Laptop GPU** (driver 580):
-  - `dpkg --verify` is clean;
-  - the installed application code matches its source;
-  - the four TAO ONNX model types load;
-  - the installed OCRNet model reads text from word crops.
+- **This package, installed with its own private runtime on an RTX 4050 Laptop GPU** (driver 580; empty home folder, no other Python environment used):
+  - the runtime update installed the new packages with no failures, and every native TAO family imported (OneFormer is skipped until its tokenizer is set up);
+  - SegFormer, OCRNet and ML-Recog trained, registered and evaluated from the installed app;
+  - their ONNX exports passed the checks against NVIDIA's own model and opened on the Canvas;
+  - the app's backend listed the four TAO ONNX model types and ran Image → YOLO → Detection Preview on the GPU and Image → TAO SegFormer (ONNX) → Segmentation Preview.
 - **Clean install, CPU and GPU:** passed on an earlier 0.7.12 build with the same installer and Python requirements. The test used an empty home folder and a cleared download cache. The private CUDA 12.1 runtime built from scratch and ran Image → YOLO → Detection Preview on the GPU.
 - **TAO training from the installed app:** seven families trained from an earlier 0.7.12 build: FCMAE, SegFormer, MAL, ML-Recog, DINOv3, OCRNet and OCDNet. MAL, ML-Recog, OCRNet and OCDNet were also evaluated. A SegFormer AutoML study maximized mIoU from the installed app.
 - **TAO training from source:** all 17 families trained, registered and, where NVIDIA provides it, evaluated, on the same GPU, on small synthetic datasets.

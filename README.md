@@ -42,7 +42,7 @@ The packages are attached to each version's [GitHub Release](https://github.com/
 1. Download the `.deb` and check it:
    ```bash
    sha256sum vision-inference-studio_0.7.12_amd64.deb
-   # must match: e2493bc81da6f1c73713a28b65f97fbce9a2dd0c1873347171a86fc7fd629e31
+   # must match: 4ac8b6cecc024005553bb713c1f062aa1c0e5573dbc70b64aa1b3d57b62854a7
    ```
 2. Install it:
    ```bash
