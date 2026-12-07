@@ -293,16 +293,50 @@ The bundle contains the ONNX model, labels, `config_infer_primary.txt`, a `deeps
 
 ## 12. NVIDIA TAO (optional)
 
-Added in 0.7.6, and optional: the rest of the app works without it.
+Added in 0.7.6, native training added in 0.7.12. TAO is optional: the rest of the app works without it.
 
-TAO 7.3 DINO and RT-DETR models can be trained from the same **New Training** page. They need:
+### Native training (0.7.12 and later)
+
+NVIDIA TAO 7.3 models train inside the app's own Python runtime, without Docker or the TAO SDK. Seventeen families are available:
+
+- **detection:** DINO, RT-DETR, Deformable DETR, Co-DETR and Grounding DINO;
+- **segmentation:** Mask2Former, Mask Grounding DINO, SegFormer and OneFormer;
+- **classification:** ConvNeXt V2;
+- **text:** OCDNet for detection and OCRNet for recognition;
+- **object recognition:** ML-Recog;
+- **mask auto-labeling:** MAL;
+- **self-supervised pretraining:** FCMAE, NVDINOv2 and DINOv3.
+
+They are tested for execution on small datasets, not for accuracy; see the [0.7.12 release notes](versions/0.7.12/README.md).
+
+1. Run the one-time setup with the Python the app uses. The [0.7.12 release notes](versions/0.7.12/README.md#set-up-native-tao-one-time) explain how to find it and which profile each family needs:
+   ```bash
+   $PY /usr/lib/vision-inference-studio/resources/packaging/runtime/provision_tao.py \
+     --workspace ~/.local/share/vision-inference-studio/workspace/training --profile fcmae
+   ```
+   DINO, RT-DETR, Deformable DETR, Co-DETR, Mask2Former and OneFormer also need `--profile deformable-detr --cuda-home /path/to/cuda`. The Grounding families need `--profile grounding-dino --cuda-home /path/to/cuda`. OneFormer also needs `--profile oneformer`.
+2. Open **New Training**, choose **NVIDIA TAO · Native Python**, the family and a dataset snapshot. The app converts your COCO labels to the format the family needs.
+3. Follow the run in **Training Runs**, then **Register Best Model**. Where NVIDIA provides an evaluation, it runs on the validation split with the family's own metrics (for example mIoU for SegFormer, hmean for OCDNet, word accuracy for OCRNet).
+4. SegFormer, OCRNet, ML-Recog and Mask2Former models can be exported to ONNX. Each export is checked against NVIDIA's own model, then appears on the Canvas as a segmentation, text, embedding or instance-mask model.
+
+**AutoML** studies on a TAO family optimize that family's own metric. The study page lists the metrics available.
+
+### Docker training (0.7.6 and later)
+
+TAO 7.3 DINO and RT-DETR can also train in NVIDIA's containers (**NVIDIA TAO · Local Docker**). This needs:
 
 - Docker with the NVIDIA Container Toolkit;
 - an NVIDIA GPU (DINO needs about 16 GB of GPU memory, RT-DETR about 8 GB);
 - an NGC API key, placed in `~/.config/vision-inference-studio/.env` as `NGC_KEY=…`;
 - about 45 GB of free disk for the TAO container images.
 
-Open **Settings → NVIDIA TAO** and run the **preflight**. It checks Docker, the NVIDIA runtime, the GPU, the driver against the container's CUDA version, disk space and GPU memory for each model, and says exactly what is missing. TAO checkpoints are validated, registered and can be exported to ONNX like other models.
+Open **Settings → NVIDIA TAO** and run the **preflight**. It checks the following and says exactly what is missing:
+
+- Docker and the NVIDIA runtime;
+- the GPU, and the driver against the container's CUDA version;
+- disk space, and GPU memory for each model.
+
+TAO checkpoints are validated and registered, and they can be exported to ONNX like other models. **Export History → TAO TensorRT engines** builds a TensorRT engine from a validated TAO ONNX export.
 
 ## 13. API keys and credentials
 
